@@ -4839,6 +4839,7 @@
                 <Entry varId="RERcontractDifficultyScaling" value="0" />
                 <Entry varId="RERcontractTargetMaxDistance" value="1000" />
                 <Entry varId="RERcontractTargetAreaRadius" value="100" />
+                <Entry varId="RERmonstersScalingBonusesStrength" value="100" />
                 <Entry varId="RERcontractsGenerationSeed" value="0" />
             </Preset>
         </PresetsArray>
@@ -4875,6 +4876,7 @@
                     </Option>
                 </OptionsArray>
             </Var>
+            <Var id="RERmonstersScalingBonusesStrength" displayName="rer_monsters_scaling_bonuses_strength" displayType="SLIDER;0;500;100"/>
             <Var id="RERcontractTargetMaxDistance" displayName="rer_contracts_target_max_distance" displayType="SLIDER;250;5000;4750"/>
             <Var id="RERcontractTargetAreaRadius" displayName="rer_contracts_target_area_radius" displayType="SLIDER;25;500;475"/>
 

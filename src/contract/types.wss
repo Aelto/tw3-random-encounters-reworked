@@ -13,6 +13,11 @@ function RER_getContractDifficultyScaling(): RER_ContractScaling {
   return StringToInt(RER_menuContract('RERcontractDifficultyScaling', "0"));
 }
 
+function RER_getMonstersScalingBonusesStrength(): float {
+  // the menu stores the value in the [0, 500] range, normalize it to [0, 5]
+  return StringToFloat(RER_menuContract('RERmonstersScalingBonusesStrength', "100")) / 100.0;
+}
+
 enum RER_ContractTargetsSpread {
   RER_ContractTargetsSpread_SPREAD = 0,
   RER_ContractTargetsSpread_GROUPED = 1
