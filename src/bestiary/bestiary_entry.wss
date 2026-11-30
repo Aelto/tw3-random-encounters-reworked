@@ -133,7 +133,6 @@ abstract class RER_BestiaryEntry {
     var persistance: EPersistanceMode;
     var composition_type: CreatureType;
     var composition_entities: array<CEntity>;
-    var npc: CNewNPC;
     var i: int;
     var j: int;
 
@@ -277,71 +276,7 @@ abstract class RER_BestiaryEntry {
     }
 
     if (damage_modifier) {
-      var strength: float;
-      var resistance: float;
-
-      strength = RER_getMonstersScalingBonusesStrength();
-
-      // a strength of 0 means no bonuses at all
-      if (strength > 0) {
-        for (i = 0; i < created_entities.Size(); i += 1) {
-          npc = created_entities[i] as CNewNPC;
-
-          // the damage received reduction seen as a damage resistance %, scaled
-          // by the user's monsters scaling bonuses strength setting.
-          resistance = (1.0 - damage_modifier.damage_received_modifier) * strength;
-
-          if (resistance > 0.95) {
-            resistance = 0.95;
-          }
-
-          // reduced damage isn't very fun, instead scale the health of the target
-          // but also give it some HP regen.
-          if (resistance > 0) {
-            npc.abilityManager.SetStatPointMax(
-              BCS_Essence,
-              npc.GetMaxHealth() * (1 / (1.0 - resistance))
-            );
-
-            npc.abilityManager.SetStatPointMax(
-              BCS_Vitality,
-              npc.GetMaxHealth() * (1 / (1.0 - resistance))
-            );
-
-            npc.SetHealth(npc.GetMaxHealth());
-
-            var params: SCustomEffectParams;
-
-            params.effectType = EET_AutoEssenceRegen;
-            params.creator = NULL;
-
-            // convert 1% of damage resistance into 1% HP regen per 2 minutes
-            params.effectValue.valueMultiplicative = resistance / (60 * 2);
-            NLOG("%HP regen per second = " + params.effectValue.valueMultiplicative);
-            params.sourceName = "random-encounters-reworked";
-            params.duration = -1;
-
-            npc.AddEffectCustom(params);
-
-            // past 50% damage resistance monsters get debuffs immunity
-            if (resistance > 0.5) {
-              (npc as CActor).AddBuffImmunity(EET_Knockdown, 'RandomEncountersReworked', false);
-              (npc as CActor).AddBuffImmunity(EET_HeavyKnockdown, 'RandomEncountersReworked', false);
-              (npc as CActor).AddBuffImmunity(EET_KnockdownTypeApplicator, 'RandomEncountersReworked', false);
-            }
-          }
-
-          // scale the bonus damage with the strength setting as well
-          damage_modifier.damage_dealt_modifier = 1.0
-            + (damage_modifier.damage_dealt_modifier - 1.0) * strength;
-
-          // the received damage reduction is handled through the health scaling
-          // above, make sure to reset the modifier
-          damage_modifier.damage_received_modifier = 1;
-
-          npc.sharedutils_damage_modifiers.PushBack(damage_modifier);
-        }
-      }
+      RER_applyMonstersScalingBonuses(created_entities, damage_modifier);
     }
 
     // notify the ecosystem manager some creatures were added. Every time we spawn
@@ -648,4 +583,80 @@ enum RER_BestiaryEntrySpawnFlag {
   // creatures from the spawn. It's used for the bounties where settings are
   // ignored.
   RER_BESF_NO_BESTIARY_FEATURE = 8
+}
+
+// applies the monsters scaling bonuses to every entity spawned by a bestiary
+// entry. It scales the bonuses strength by the user's monsters scaling bonuses
+// strength setting, a strength of 0 means no bonuses at all.
+function RER_applyMonstersScalingBonuses(
+  entities: array<CEntity>,
+  damage_modifier: SU_BaseDamageModifier
+) {
+  var npc: CNewNPC;
+  var strength: float;
+  var resistance: float;
+  var i: int;
+
+  strength = RER_getMonstersScalingBonusesStrength();
+
+  // a strength of 0 means no bonuses at all
+  if (strength > 0) {
+    for (i = 0; i < entities.Size(); i += 1) {
+      npc = entities[i] as CNewNPC;
+
+      // the damage received reduction seen as a damage resistance %, scaled
+      // by the user's monsters scaling bonuses strength setting.
+      resistance = (1.0 - damage_modifier.damage_received_modifier) * strength;
+
+      if (resistance > 0.95) {
+        resistance = 0.95;
+      }
+
+      // reduced damage isn't very fun, instead scale the health of the target
+      // but also give it some HP regen.
+      if (resistance > 0) {
+        npc.abilityManager.SetStatPointMax(
+          BCS_Essence,
+          npc.GetMaxHealth() * (1 / (1.0 - resistance))
+        );
+
+        npc.abilityManager.SetStatPointMax(
+          BCS_Vitality,
+          npc.GetMaxHealth() * (1 / (1.0 - resistance))
+        );
+
+        npc.SetHealth(npc.GetMaxHealth());
+
+        var params: SCustomEffectParams;
+
+        params.effectType = EET_AutoEssenceRegen;
+        params.creator = NULL;
+
+        // convert 1% of damage resistance into 1% HP regen per 2 minutes
+        params.effectValue.valueMultiplicative = resistance / (60 * 2);
+        NLOG("%HP regen per second = " + params.effectValue.valueMultiplicative);
+        params.sourceName = "random-encounters-reworked";
+        params.duration = -1;
+
+        npc.AddEffectCustom(params);
+
+        // past 50% damage resistance monsters get debuffs immunity
+        if (resistance > 0.5) {
+          (npc as CActor).AddBuffImmunity(EET_Knockdown, 'RandomEncountersReworked', false);
+          (npc as CActor).AddBuffImmunity(EET_HeavyKnockdown, 'RandomEncountersReworked', false);
+          (npc as CActor).AddBuffImmunity(EET_KnockdownTypeApplicator, 'RandomEncountersReworked', false);
+        }
+      }
+
+      // scale the bonus damage with the strength setting as well
+      damage_modifier.damage_dealt_modifier = 1.0
+        + (damage_modifier.damage_dealt_modifier - 1.0) * strength;
+
+      // the received damage reduction is handled through the health scaling
+      // above, make sure to reset the modifier
+      damage_modifier.damage_received_modifier = 1;
+
+      npc.sharedutils_damage_modifiers.PushBack(damage_modifier);
+    }
+  }
 }
